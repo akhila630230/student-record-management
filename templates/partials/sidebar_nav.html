@@ -1,0 +1,29 @@
+<div class="sidebar-content">
+    <p class="sidebar-heading">STUDENT MANAGEMENT</p>
+    <nav class="nav flex-column gap-1" aria-label="Main navigation">
+        <a
+            class="sidebar-link {% if request.resolver_match.url_name == 'student_list' %}active{% endif %}"
+            href="{% url 'student_list' %}"
+        >
+            Dashboard &amp; Student List
+        </a>
+        <a
+            class="sidebar-link {% if request.resolver_match.url_name == 'add_student' %}active{% endif %}"
+            href="{% url 'add_student' %}"
+        >
+            Add Student
+        </a>
+        <a
+            class="sidebar-link {% if request.resolver_match.url_name == 'daily_attendance' %}active{% endif %}"
+            href="{% url 'daily_attendance' %}"
+        >
+            Mark Attendance
+        </a>
+        <a
+            class="sidebar-link {% if request.resolver_match.url_name == 'monthly_attendance_report' %}active{% endif %}"
+            href="{% url 'monthly_attendance_report' %}"
+        >
+            Monthly Reports
+        </a>
+    </nav>
+</div>

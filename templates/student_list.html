@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Students | Student Record Management{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">Students</h1>
+        </div>
+        <a href="{% url 'add_student' %}" class="btn btn-primary">Add Student</a>
+    </div>
+
+    <div class="row g-3 mb-4 stats-grid">
+        <div class="col-sm-6 col-xl">
+            <section class="card stat-card stat-card-total h-100 shadow-sm">
+                <div class="card-body">
+                    <p class="stat-label">Total Students</p>
+                    <p class="stat-value">{{ total_students }}</p>
+                    <p class="stat-caption mb-0">Student records in the system</p>
+                </div>
+            </section>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <section class="card stat-card stat-card-active h-100 shadow-sm">
+                <div class="card-body">
+                    <p class="stat-label">Active Students</p>
+                    <p class="stat-value">{{ active_students }}</p>
+                    <p class="stat-caption mb-0">Currently marked active</p>
+                </div>
+            </section>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <section class="card stat-card stat-card-boys h-100 shadow-sm">
+                <div class="card-body">
+                    <p class="stat-label">Boys</p>
+                    <p class="stat-value">{{ male_students }}</p>
+                    <p class="stat-caption mb-0">Students recorded as male</p>
+                </div>
+            </section>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <section class="card stat-card stat-card-girls h-100 shadow-sm">
+                <div class="card-body">
+                    <p class="stat-label">Girls</p>
+                    <p class="stat-value">{{ female_students }}</p>
+                    <p class="stat-caption mb-0">Students recorded as female</p>
+                </div>
+            </section>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <section class="card stat-card stat-card-courses h-100 shadow-sm">
+                <div class="card-body">
+                    <p class="stat-label">Courses</p>
+                    <p class="stat-value">{{ department_count }}</p>
+                    <p class="stat-caption mb-0">Distinct department values</p>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <section class="card shadow-sm mb-4">
+        <div class="card-header bg-white">
+            <h2 class="h5 mb-0">Recent Student Registrations</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col">Student</th>
+                        <th scope="col">Roll Number</th>
+                        <th scope="col">Department</th>
+                        <th scope="col">Registered</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in recent_students %}
+                        <tr>
+                            <td>{{ student.student_name }}</td>
+                            <td>{{ student.roll_number }}</td>
+                            <td>{{ student.department }}</td>
+                            <td>{{ student.created_at|date:"M j, Y, g:i A" }}</td>
+                            <td>
+                                {% if student.is_active %}
+                                    <span class="badge text-bg-success">Active</span>
+                                {% else %}
+                                    <span class="badge text-bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">
+                                No registrations yet.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <form method="get" action="{% url 'student_list' %}" class="card card-body shadow-sm mb-4">
+        <label for="student-search" class="form-label fw-semibold">Search students</label>
+        <div class="input-group">
+            <input
+                id="student-search"
+                type="search"
+                name="q"
+                value="{{ search_query }}"
+                class="form-control"
+                placeholder="Search by student name or roll number"
+                aria-label="Search by student name or roll number"
+            >
+            <button type="submit" class="btn btn-outline-primary">Search</button>
+            {% if search_query %}
+                <a href="{% url 'student_list' %}" class="btn btn-outline-secondary">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col">Roll Number</th>
+                        <th scope="col">Student Name</th>
+                        <th scope="col">Age</th>
+                        <th scope="col">Gender</th>
+                        <th scope="col">Department</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Phone</th>
+                        <th scope="col">Marks</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                        <tr>
+                            <td>{{ student.roll_number }}</td>
+                            <td>{{ student.student_name }}</td>
+                            <td>{{ student.age }}</td>
+                            <td>{{ student.get_gender_display }}</td>
+                            <td>{{ student.department }}</td>
+                            <td>{{ student.email }}</td>
+                            <td>{{ student.phone }}</td>
+                            <td>{{ student.marks }}</td>
+                            <td>
+                                {% if student.is_active %}
+                                    <span class="badge text-bg-success">Active</span>
+                                {% else %}
+                                    <span class="badge text-bg-secondary">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a
+                                    href="{% url 'edit_student' student.id %}"
+                                    class="btn btn-sm btn-outline-primary"
+                                    aria-label="Edit {{ student.student_name }}"
+                                >
+                                    Edit
+                                </a>
+                                <a
+                                    href="{% url 'delete_student' student.id %}"
+                                    class="btn btn-sm btn-outline-danger"
+                                    aria-label="Delete {{ student.student_name }}"
+                                >
+                                    Delete
+                                </a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="10" class="text-center text-muted py-4">
+                                {% if search_query %}
+                                    No students match "{{ search_query }}".
+                                {% else %}
+                                    No students have been added yet.
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

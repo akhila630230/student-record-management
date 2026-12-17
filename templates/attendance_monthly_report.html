@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly Attendance | Student Record Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-lg-4 py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">Monthly Attendance Report</h1>
+            {% if selected_month %}
+                <p class="text-muted mb-0">{{ selected_month|date:"F Y" }}</p>
+            {% endif %}
+        </div>
+        <a href="{% url 'daily_attendance' %}" class="btn btn-outline-primary">
+            Mark Attendance
+        </a>
+    </div>
+
+    <form method="get" class="card card-body shadow-sm mb-4">
+        <div class="row align-items-end g-3">
+            <div class="col-sm-6 col-md-4 col-lg-3">
+                <label for="report-month" class="form-label">Report month</label>
+                {{ month_form.month }}
+                {% for error in month_form.month.errors %}
+                    <div class="text-danger small">{{ error }}</div>
+                {% endfor %}
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">View Report</button>
+            </div>
+        </div>
+    </form>
+
+    {% if selected_month %}
+        <section class="card shadow-sm mb-4">
+            <div class="card-header bg-white">
+                <h2 class="h5 mb-0">Students below 75% attendance</h2>
+            </div>
+            <div class="card-body">
+                {% for row in below_threshold_rows %}
+                    <span class="badge text-bg-danger me-2 mb-2">
+                        {{ row.student.student_name }} — {{ row.percentage|floatformat:1 }}%
+                    </span>
+                {% empty %}
+                    <p class="text-muted mb-0">
+                        No students with recorded attendance are below 75% this month.
+                    </p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th scope="col">Roll Number</th>
+                            <th scope="col">Student Name</th>
+                            <th scope="col">Days Present</th>
+                            <th scope="col">Days Absent</th>
+                            <th scope="col">Days Marked</th>
+                            <th scope="col">Attendance</th>
+                            <th scope="col">Report</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in report_rows %}
+                            <tr class="{% if row.below_threshold %}table-danger{% endif %}">
+                                <td>{{ row.student.roll_number }}</td>
+                                <td>{{ row.student.student_name }}</td>
+                                <td>{{ row.days_present }}</td>
+                                <td>{{ row.days_absent }}</td>
+                                <td>{{ row.days_marked }}</td>
+                                <td>
+                                    {% if row.days_marked %}
+                                        {{ row.percentage|floatformat:1 }}%
+                                    {% else %}
+                                        <span class="text-muted">No data</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if row.below_threshold %}
+                                        <span class="badge text-bg-danger">Below 75%</span>
+                                    {% elif not row.days_marked %}
+                                        <span class="badge text-bg-secondary">Unmarked</span>
+                                    {% else %}
+                                        <span class="badge text-bg-success">On track</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    No students have been added.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    {% endif %}
+</div>
+{% endblock %}

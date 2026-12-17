@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Daily Attendance | Student Record Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-3 px-lg-4 py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h1 class="h2 mb-1">Daily Attendance</h1>
+            <p class="text-muted mb-0">Mark or update each student's status for a date.</p>
+        </div>
+        <a href="{% url 'monthly_attendance_report' %}" class="btn btn-outline-primary">
+            Monthly Reports
+        </a>
+    </div>
+
+    <form method="get" action="{% url 'daily_attendance' %}" class="card card-body shadow-sm mb-4">
+        <div class="row align-items-end g-3">
+            <div class="col-sm-6 col-md-4 col-lg-3">
+                <label for="attendance-date" class="form-label">Attendance date</label>
+                {{ date_form.attendance_date }}
+                {% for error in date_form.attendance_date.errors %}
+                    <div class="text-danger small">{{ error }}</div>
+                {% endfor %}
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Load Date</button>
+            </div>
+        </div>
+    </form>
+
+    {% for error in date_form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+    {% endfor %}
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-4">
+            <div class="card border-success-subtle h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Present</p>
+                    <p class="h3 text-success mb-0">{{ present_count }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card border-danger-subtle h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Absent</p>
+                    <p class="h3 text-danger mb-0">{{ absent_count }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card border-secondary-subtle h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Not marked</p>
+                    <p class="h3 text-secondary mb-0">{{ unmarked_count }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <span class="fw-semibold me-1">View:</span>
+        {% if selected_date_key %}
+            <a href="?date={{ selected_date_key }}&amp;status=all" class="btn btn-sm {% if status_filter == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}">All</a>
+            <a href="?date={{ selected_date_key }}&amp;status=present" class="btn btn-sm {% if status_filter == 'present' %}btn-success{% else %}btn-outline-success{% endif %}">Present</a>
+            <a href="?date={{ selected_date_key }}&amp;status=absent" class="btn btn-sm {% if status_filter == 'absent' %}btn-danger{% else %}btn-outline-danger{% endif %}">Absent</a>
+            <a href="?date={{ selected_date_key }}&amp;status=unmarked" class="btn btn-sm {% if status_filter == 'unmarked' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">Not marked</a>
+        {% endif %}
+    </div>
+
+    {% if selected_date %}
+        {% if status_filter == "all" %}
+            <form method="post" class="card shadow-sm">
+                {% csrf_token %}
+                <input type="hidden" name="attendance_date" value="{{ selected_date_key }}">
+                <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h2 class="h5 mb-0">
+                        Attendance for {{ selected_date|date:"F j, Y" }}
+                    </h2>
+                    <span class="small text-muted">Unchecked students will be marked absent.</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">Roll Number</th>
+                                <th scope="col">Student Name</th>
+                                <th scope="col">Department</th>
+                                <th scope="col">Current Status</th>
+                                <th scope="col" class="text-center">Present</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in attendance_rows %}
+                                <tr>
+                                    <td>{{ row.student.roll_number }}</td>
+                                    <td>{{ row.student.student_name }}</td>
+                                    <td>{{ row.student.department }}</td>
+                                    <td>
+                                        {% if not row.is_marked %}
+                                            <span class="badge text-bg-secondary">Not marked</span>
+                                        {% elif row.is_present %}
+                                            <span class="badge text-bg-success">Present</span>
+                                        {% else %}
+                                            <span class="badge text-bg-danger">Absent</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        <input
+                                            class="form-check-input"
+                                            type="checkbox"
+                                            name="present_ids"
+                                            value="{{ row.student.pk }}"
+                                            id="present-{{ row.student.pk }}"
+                                            aria-label="Mark {{ row.student.student_name }} present"
+                                            {% if row.is_present %}checked{% endif %}
+                                        >
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        Add students before marking attendance.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-body border-top">
+                    <button type="submit" class="btn btn-primary">
+                        {% if unmarked_count %}Save Attendance{% else %}Update Attendance{% endif %}
+                    </button>
+                </div>
+            </form>
+        {% else %}
+            <section class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h2 class="h5 mb-0">
+                        {% if status_filter == "present" %}Present students{% elif status_filter == "absent" %}Absent students{% else %}Attendance not yet marked{% endif %}
+                        — {{ selected_date|date:"F j, Y" }}
+                    </h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">Roll Number</th>
+                                <th scope="col">Student Name</th>
+                                <th scope="col">Department</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in attendance_rows %}
+                                <tr>
+                                    <td>{{ row.student.roll_number }}</td>
+                                    <td>{{ row.student.student_name }}</td>
+                                    <td>{{ row.student.department }}</td>
+                                    <td>
+                                        {% if not row.is_marked %}
+                                            <span class="badge text-bg-secondary">Not marked</span>
+                                        {% elif row.is_present %}
+                                            <span class="badge text-bg-success">Present</span>
+                                        {% else %}
+                                            <span class="badge text-bg-danger">Absent</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">
+                                        No students in this group.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}
